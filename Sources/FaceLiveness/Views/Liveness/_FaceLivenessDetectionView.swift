@@ -36,7 +36,6 @@ struct _FaceLivenessDetectionView<VideoView: View>: View {
             )
             let oval = isOvalShown ? window : nil
             let step = LivenessCaptureStep(state: viewModel.livenessState.state)
-                .confirmingTooClose(face: viewModel.faceRect, oval: oval, nearness: nearness)
                 .guidingToSide(
                     face: viewModel.faceRect,
                     target: oval ?? viewModel.cameraViewRect,
@@ -49,14 +48,6 @@ struct _FaceLivenessDetectionView<VideoView: View>: View {
                 }
         }
         .edgesIgnoringSafeArea(.all)
-    }
-
-    /// How close the face is to filling the oval, while the check is waiting for it to.
-    private var nearness: Double {
-        if case .awaitingFaceInOvalMatch(_, let nearness) = viewModel.livenessState.state {
-            return nearness
-        }
-        return 0
     }
 
     /// Whether the check is showing the service's oval.

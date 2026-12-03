@@ -9,7 +9,9 @@ import Foundation
 import SwiftUI
 @_spi(PredictionsFaceLiveness) import FaceLivenessStreaming
 
-fileprivate let initialFaceDistanceThreshold: CGFloat = 0.32
+/// How long the check keeps recording once the face settles in the oval; that still clip is what
+/// Rekognition scores, since the visitor no longer leans in.
+fileprivate let holdStillDuration: TimeInterval = 1.5
 
 extension FaceLivenessDetectionViewModel: FaceDetectionResultHandler {
     func process(newResult: FaceDetectionResult) {
@@ -40,19 +42,12 @@ extension FaceLivenessDetectionViewModel: FaceDetectionResultHandler {
 
             switch livenessState.state {
             case .pendingFacePreparedConfirmation:
-                if face.faceDistance <= ovalMatchChallenge.face.distanceThreshold {
-                        DispatchQueue.main.async {
-                            self.livenessState.awaitingRecording()
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                            self.livenessState.beginRecording()
-                        }
-                    return
-                } else {
-                    DispatchQueue.main.async {
-                        self.livenessState.faceNotPrepared(reason: .faceTooClose)
-                    }
-                    return
+                // Starts from wherever the face is: the visitor is never asked to move back first.
+                DispatchQueue.main.async {
+                    self.livenessState.awaitingRecording()
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    self.livenessState.beginRecording()
                 }
             case .recording(ovalDisplayed: false):
                 // Drawing the oval can scale the preview, which changes `cameraViewRect` before the
@@ -73,23 +68,8 @@ extension FaceLivenessDetectionViewModel: FaceDetectionResultHandler {
                         videoStartTime: Date().timestampMilliseconds
                     )
                 })
-            case .recording(ovalDisplayed: true):
-                let instruction = faceInOvalMatching.faceMatchState(
-                    for: normalizedFace.boundingBox,
-                    in: ovalRect,
-                    challengeConfig: ovalMatchChallenge
-                )
-
-                handleInstruction(
-                    instruction,
-                    colorSequences: colorChallenge?.colors
-                )
-            case .awaitingFaceInOvalMatch:
-                let instruction = faceInOvalMatching.faceMatchState(
-                    for: normalizedFace.boundingBox,
-                    in: ovalRect,
-                    challengeConfig: ovalMatchChallenge
-                )
+            case .recording(ovalDisplayed: true), .awaitingFaceInOvalMatch:
+                let instruction = faceInOvalMatching.faceMatchState(for: normalizedFace.boundingBox, in: ovalRect)
 
                 handleInstruction(
                     instruction,
@@ -193,7 +173,9 @@ extension FaceLivenessDetectionViewModel: FaceDetectionResultHandler {
                         }
                     }
                 case .faceMovementChallenge:
-                    self.livenessViewControllerDelegate?.completeNoLightCheck()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + holdStillDuration) { [weak self] in
+                        self?.livenessViewControllerDelegate?.completeNoLightCheck()
+                    }
                 default:
                     break
                 }

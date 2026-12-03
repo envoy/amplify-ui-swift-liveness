@@ -56,8 +56,6 @@
 "amplify_ui_liveness_guidance_step_in_title" = "Stand in front of the iPad";
 "amplify_ui_liveness_guidance_move_right_title" = "Move to the right";
 "amplify_ui_liveness_guidance_move_left_title" = "Move to the left";
-"amplify_ui_liveness_guidance_fill_oval_title" = "Fill the oval with your face";
-"amplify_ui_liveness_guidance_move_back_title" = "Move back a little";
 "amplify_ui_liveness_guidance_one_person_title" = "Only one person at a time";
 "amplify_ui_liveness_guidance_too_dark_title" = "It’s too dark to see your face";
 "amplify_ui_liveness_guidance_too_bright_title" = "It’s too bright to see your face";
