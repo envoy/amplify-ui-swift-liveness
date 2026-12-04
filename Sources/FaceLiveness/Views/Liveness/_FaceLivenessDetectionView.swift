@@ -12,8 +12,8 @@ struct _FaceLivenessDetectionView<VideoView: View>: View {
     let videoView: VideoView
     let referenceImage: UIImage?
     @ObservedObject var viewModel: FaceLivenessDetectionViewModel
-    /// Whether the last step asked to move to one side, so that guidance doesn't flicker.
-    @State private var isGuidingToSide = false
+    /// Whether the last step asked to move toward the middle, so that guidance doesn't flicker.
+    @State private var isGuidingToCentre = false
     @Environment(\.livenessTheme) private var theme
 
     init(
@@ -34,17 +34,12 @@ struct _FaceLivenessDetectionView<VideoView: View>: View {
                 theme: theme,
                 normalizedOval: (isOvalShown ? viewModel.normalizedOval : nil) ?? LivenessCaptureStyle.nominalOval
             )
-            let oval = isOvalShown ? window : nil
             let step = LivenessCaptureStep(state: viewModel.livenessState.state)
-                .guidingToSide(
-                    face: viewModel.faceRect,
-                    target: oval ?? viewModel.cameraViewRect,
-                    wasGuidingToSide: isGuidingToSide
-                )
+                .guidingToCentre(face: viewModel.faceRect, window: window, wasGuidingToCentre: isGuidingToCentre)
             LivenessCaptureScreen(step: step, window: window, camera: videoView)
                 .animation(LivenessCaptureStyle.windowAnimation, value: isOvalShown)
-                .onChange(of: step.isMovingToSide) { isMovingToSide in
-                    isGuidingToSide = isMovingToSide
+                .onChange(of: step.isGuidingToCentre) { isGuidingToCentre in
+                    self.isGuidingToCentre = isGuidingToCentre
                 }
         }
         .edgesIgnoringSafeArea(.all)

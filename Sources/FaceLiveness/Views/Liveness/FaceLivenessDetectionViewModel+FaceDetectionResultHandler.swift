@@ -9,10 +9,6 @@ import Foundation
 import SwiftUI
 @_spi(PredictionsFaceLiveness) import FaceLivenessStreaming
 
-/// How long the check keeps recording once the face settles in the oval; that still clip is what
-/// Rekognition scores, since the visitor no longer leans in.
-fileprivate let holdStillDuration: TimeInterval = 1.5
-
 extension FaceLivenessDetectionViewModel: FaceDetectionResultHandler {
     func process(newResult: FaceDetectionResult) {
         publishFaces(in: newResult)
@@ -173,7 +169,8 @@ extension FaceLivenessDetectionViewModel: FaceDetectionResultHandler {
                         }
                     }
                 case .faceMovementChallenge:
-                    DispatchQueue.main.asyncAfter(deadline: .now() + holdStillDuration) { [weak self] in
+                    self.captureSession?.freezePreview()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Self.holdStillDuration) { [weak self] in
                         self?.livenessViewControllerDelegate?.completeNoLightCheck()
                     }
                 default:

@@ -419,7 +419,7 @@ final class LivenessPreviewGeometryTests: XCTestCase {
 
     /// Given: The iPad's landscape and portrait screens, with room kept for the host's top bar and corner mark
     /// When: The camera window is placed
-    /// Then: It is centred across, and the window, its ring and one line of instruction are centred in the room
+    /// Then: It is centred across, and the window and one line of instruction are centred in the room
     func testTheWindowAndItsInstructionAreCentredInTheRoom() {
         let theme = FaceLivenessTheme(contentInsets: UIEdgeInsets(top: 132, left: 0, bottom: 62, right: 0))
         for viewport in [CGSize(width: 1180, height: 820), CGSize(width: 820, height: 1180)] {
@@ -428,8 +428,8 @@ final class LivenessPreviewGeometryTests: XCTestCase {
                 theme: theme,
                 normalizedOval: LivenessCaptureStyle.nominalOval
             )
-            let top = window.minY - LivenessCaptureStyle.ringOutset
-            let bottom = window.maxY + LivenessCaptureStyle.ringOutset + LivenessCaptureStyle.captionGap + theme.titleLineHeight
+            let top = window.minY
+            let bottom = window.maxY + LivenessCaptureStyle.captionGap + theme.titleLineHeight
             let name = "\(Int(viewport.width))x\(Int(viewport.height))"
 
             XCTAssertEqual(window.midX, viewport.width / 2, accuracy: 0.001, name)
@@ -449,10 +449,9 @@ final class LivenessPreviewGeometryTests: XCTestCase {
             theme: FaceLivenessTheme(),
             normalizedOval: LivenessCaptureStyle.nominalOval
         )
-        let ring = window.insetBy(dx: -LivenessCaptureStyle.ringOutset, dy: -LivenessCaptureStyle.ringOutset)
 
         XCTAssertFalse(window.isEmpty)
-        XCTAssertTrue(CGRect(origin: .zero, size: viewport).contains(ring))
+        XCTAssertTrue(CGRect(origin: .zero, size: viewport).contains(window))
     }
 
     /// Given: A camera window and the service's oval as fractions of the checked frame

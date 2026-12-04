@@ -2,7 +2,9 @@ import SwiftUI
 import UIKit
 
 /// The capture screen in the host's page style: the camera seen through an oval window on the
-/// page, the ring round the window that fills as the face does, and the instruction under it.
+/// page and the instruction under it. Once the face is caught the window flashes to the page
+/// colour, as if a photo were taken, and the check fills it in place of the face, so it is clear
+/// the photo is taken and the wait never looks like a frozen screen.
 struct LivenessCaptureScreen<Camera: View>: View {
     @Environment(\.livenessTheme) private var theme
     let step: LivenessCaptureStep
@@ -15,68 +17,71 @@ struct LivenessCaptureScreen<Camera: View>: View {
             ZStack(alignment: .topLeading) {
                 camera
                     .frame(width: proxy.size.width, height: proxy.size.height)
+                ZStack(alignment: .topLeading) {
+                    if isChecking {
+                        Color(theme.backgroundColor)
+                            .transition(.opacity.animation(.easeOut(duration: LivenessCaptureStyle.flashDuration)))
+                        LivenessCheckingScan(area: window, accent: Color(theme.accentColor))
+                            .transition(.opacity.animation(
+                                .easeInOut(duration: LivenessCaptureStyle.checkingFadeDuration)
+                                    .delay(LivenessCaptureStyle.flashDuration)))
+                    }
+                }
+                .animation(.easeOut(duration: LivenessCaptureStyle.flashDuration), value: isChecking)
                 LivenessOvalCutout(oval: window)
                     .fill(Color(theme.backgroundColor), style: FillStyle(eoFill: true))
-                LivenessRing(window: window, progress: step.ringProgress, accent: Color(theme.accentColor))
-                LivenessCaption(title: step.title, top: window.maxY + LivenessCaptureStyle.ringOutset)
+                LivenessCaption(title: caption, top: window.maxY)
             }
         }
         .ignoresSafeArea()
-        .onChange(of: step.title) { title in
-            UIAccessibility.post(notification: .announcement, argument: title)
-        }
     }
 }
 
-/// The ring round the camera window, clear of it by `ringGap`: a light track, and the
-/// location's colour filling both sides from the chin up.
-struct LivenessRing: View {
-    let window: CGRect
-    let progress: Double
-    let accent: Color
+private extension LivenessCaptureScreen {
+    var isChecking: Bool {
+        step == .checking
+    }
 
-    var body: some View {
-        let inset = -LivenessCaptureStyle.ringOutset
-        let ring = window.insetBy(dx: inset, dy: inset)
-        ZStack(alignment: .topLeading) {
-            LivenessOvalOutline(oval: ring)
-                .stroke(LivenessCaptureStyle.track, lineWidth: LivenessCaptureStyle.ringWidth)
-            ForEach([true, false], id: \.self) { left in
-                LivenessHalfOval(oval: ring, left: left)
-                    .trim(from: 0, to: progress)
-                    .stroke(accent, style: StrokeStyle(lineWidth: LivenessCaptureStyle.ringWidth, lineCap: .round))
-                    .opacity(progress > 0 ? 1 : 0)
-            }
-            .animation(.easeOut(duration: 0.3), value: progress)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    /// The line under the window: none while checking, where the dots say it on their own.
+    var caption: String {
+        isChecking ? "" : step.title
     }
 }
 
-/// The instruction, in the host's page title style, centred under the ring.
+/// The instruction, in the host's page title style, centred under the camera window.
 struct LivenessCaption: View {
     @Environment(\.livenessTheme) private var theme
     let title: String
-    /// The bottom of the ring.
+    /// The bottom of the camera window.
     let top: CGFloat
 
     var body: some View {
         let font = theme.titleFont
-        Text(title)
-            .font(Font(font as CTFont))
-            .lineSpacing(max(theme.titleLineHeight - font.lineHeight, 0))
-            .foregroundColor(Color(theme.titleColor))
-            .multilineTextAlignment(.center)
-            .lineLimit(2)
-            .minimumScaleFactor(0.75)
-            .id(title)
-            .transition(.opacity)
-            .frame(maxWidth: .infinity, alignment: .top)
-            .padding(.horizontal, LivenessCaptureStyle.captionInset)
-            .padding(.top, top + LivenessCaptureStyle.captionGap)
-            .animation(.easeOut(duration: 0.2), value: title)
-            .accessibilityAddTraits(.updatesFrequently)
+        // SwiftUI only animates the swap from a container that stays put.
+        ZStack {
+            Text(title)
+                .font(Font(font as CTFont))
+                .lineSpacing(max(theme.titleLineHeight - font.lineHeight, 0))
+                .foregroundColor(Color(theme.titleColor))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+                .id(title)
+                .transition(Self.fadeThroughPage)
+        }
+        .animation(.easeInOut(duration: LivenessCaptureStyle.captionFadeDuration), value: title)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .padding(.horizontal, LivenessCaptureStyle.captionInset)
+        .padding(.top, top + LivenessCaptureStyle.captionGap)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    /// The old instruction fades out to the page, then the new one fades in: never both at once.
+    private static var fadeThroughPage: AnyTransition {
+        let half = LivenessCaptureStyle.captionFadeDuration
+        return .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: half).delay(half)),
+            removal: .opacity.animation(.easeIn(duration: half)))
     }
 }
 
@@ -92,46 +97,6 @@ struct LivenessOvalCutout: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path(rect.insetBy(dx: -2, dy: -2))
         path.addEllipse(in: oval)
-        return path
-    }
-}
-
-/// An oval at a fixed place on the screen, which animates with the window.
-struct LivenessOvalOutline: Shape {
-    var oval: CGRect
-
-    var animatableData: CGRect.AnimatableData {
-        get { oval.animatableData }
-        set { oval.animatableData = newValue }
-    }
-
-    func path(in _: CGRect) -> Path {
-        Path(ellipseIn: oval)
-    }
-}
-
-/// One side of the oval, from the bottom up to the top, so progress fills from the chin up.
-struct LivenessHalfOval: Shape {
-    var oval: CGRect
-    let left: Bool
-
-    var animatableData: CGRect.AnimatableData {
-        get { oval.animatableData }
-        set { oval.animatableData = newValue }
-    }
-
-    func path(in _: CGRect) -> Path {
-        let steps = 96
-        var path = Path()
-        for step in 0...steps {
-            // From the bottom (90°) round to the top (270° on the left, -90° on the right).
-            let angle = Double.pi / 2 + (left ? 1 : -1) * Double.pi * Double(step) / Double(steps)
-            let point = CGPoint(
-                x: oval.midX + oval.width / 2 * cos(angle),
-                y: oval.midY + oval.height / 2 * sin(angle)
-            )
-            if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
         return path
     }
 }

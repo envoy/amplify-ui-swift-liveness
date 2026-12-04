@@ -8,6 +8,10 @@
 import Foundation
 
 class Instructor {
+    /// How many frames in a row an instruction must repeat before it is reported: about a quarter
+    /// of a second at 30 fps, long enough to ride out detector jitter without keeping the visitor waiting.
+    static let settledFrameCount = 8
+
     init(
         previousInstruction: Instructor.Instruction? = nil,
         runningCount: Int = 0
@@ -54,7 +58,7 @@ class Instructor {
     func instruction(for update: Instruction) -> Instruction {
         if previousInstruction == update {
             runningCount += 1
-            if runningCount >= 15 {
+            if runningCount >= Self.settledFrameCount {
                 return update
             }
             return .none

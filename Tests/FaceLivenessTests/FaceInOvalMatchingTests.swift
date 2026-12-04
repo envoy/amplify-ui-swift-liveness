@@ -25,6 +25,22 @@ final class FaceInOvalMatchingTests: XCTestCase {
         )
     }
 
+    func testAFaceALittleOffCentreStillMatches() {
+        // Centre 60 pt left of and 50 pt below the oval's: inside its middle, 90 by 120 pt either way.
+        let offCentre = CGRect(x: 430, y: 340, width: 180, height: 200)
+
+        XCTAssertEqual(settledMatching(.match).faceMatchState(for: offCentre, in: oval), .match)
+    }
+
+    func testAFaceHalfOutOfTheOvalDoesNotMatch() {
+        let onTheOvalsEdge = CGRect(x: 310, y: 340, width: 180, height: 200)
+
+        XCTAssertEqual(
+            settledMatching(.tooFar(nearnessPercentage: 0)).faceMatchState(for: onTheOvalsEdge, in: oval),
+            .tooFar(nearnessPercentage: 0)
+        )
+    }
+
     func testNothingIsDecidedBeforeTheOvalIsShown() {
         let face = CGRect(x: 540, y: 340, width: 80, height: 100)
 
@@ -34,8 +50,10 @@ final class FaceInOvalMatchingTests: XCTestCase {
         }
     }
 
-    /// The instructor only reports an instruction once it has repeated for 15 frames.
+    /// The instructor only reports an instruction once it has repeated for a few frames.
     private func settledMatching(_ instruction: Instructor.Instruction) -> FaceInOvalMatching {
-        FaceInOvalMatching(instructor: Instructor(previousInstruction: instruction, runningCount: 15))
+        FaceInOvalMatching(
+            instructor: Instructor(previousInstruction: instruction, runningCount: Instructor.settledFrameCount)
+        )
     }
 }

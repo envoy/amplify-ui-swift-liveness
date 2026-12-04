@@ -53,13 +53,12 @@ enum LivenessPreviewGeometry {
     }
 
     /// The camera window on screen for an oval of `normalizedOval`'s proportions: centred across
-    /// the screen, and centred down it together with the ring and one line of instruction, inside
+    /// the screen, and centred down it together with one line of instruction, inside
     /// the theme's insets. It is as tall as the room allows, up to `LivenessCaptureStyle`'s limits.
     static func window(in viewport: CGSize, theme: FaceLivenessTheme, normalizedOval: CGRect) -> CGRect {
         guard viewport.width > 0, viewport.height > 0, normalizedOval.width > 0, normalizedOval.height > 0 else {
             return .zero
         }
-        let outset = LivenessCaptureStyle.ringOutset
         let insets = theme.contentInsets
         let caption = LivenessCaptureStyle.captionGap + theme.titleLineHeight
         let room = CGRect(
@@ -71,16 +70,16 @@ enum LivenessPreviewGeometry {
         // Width / height of the oval on screen: the checked frame is 3:4.
         let aspect = normalizedOval.width / normalizedOval.height * previewAspectRatio
         let height = max(0, min(
-            room.height - caption - 2 * outset,
-            (room.width - 2 * outset) / aspect,
+            room.height - caption,
+            room.width / aspect,
             viewport.height * LivenessCaptureStyle.windowHeightShare,
             LivenessCaptureStyle.maximumWindowHeight
         ))
         let width = height * aspect
-        let group = height + 2 * outset + caption
+        let group = height + caption
         return CGRect(
             x: room.midX - width / 2,
-            y: room.minY + (room.height - group) / 2 + outset,
+            y: room.minY + (room.height - group) / 2,
             width: width,
             height: height
         )

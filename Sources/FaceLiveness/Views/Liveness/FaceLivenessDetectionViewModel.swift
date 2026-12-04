@@ -60,7 +60,12 @@ class FaceLivenessDetectionViewModel: ObservableObject {
     
     static var attemptCount: Int = 0
     static var attemptIdTimeStamp: Date = Date()
-    
+
+    /// How long the check keeps recording once the face settles in the oval; that still clip is what
+    /// Rekognition scores, since the visitor no longer leans in. The screen already shows the face
+    /// being checked, so the visitor isn't kept waiting on the recording.
+    static let holdStillDuration: TimeInterval = 1.5
+
     var noFitTimeoutInterval: TimeInterval {
         guard let ovalMatchChallenge else { return defaultNoFitTimeoutInterval }
 

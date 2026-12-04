@@ -5,22 +5,18 @@ import UIKit
 /// colours, the instruction's font and the room kept for the host's chrome come from
 /// `FaceLivenessTheme`.
 enum LivenessCaptureStyle {
-    /// The ring round the camera window: 10 pt wide, with an 18 pt gap to the window.
-    static let ringGap: CGFloat = 18
-    static let ringWidth: CGFloat = 10
-    static let track = Color(red: 235 / 255, green: 235 / 255, blue: 240 / 255)
     /// The window before the camera's first frame.
     static let emptyWindow = Color(red: 228 / 255, green: 230 / 255, blue: 235 / 255)
 
-    /// The instruction sits this far below the ring, at least this far in from the sides.
+    /// The instruction sits this far below the window, at least this far in from the sides.
     static let captionGap: CGFloat = 40
     static let captionInset: CGFloat = 96
     static let titleLineHeightMultiple: CGFloat = 1.15
 
     /// The camera window is at most this share of the screen's height, and this tall, so it reads
     /// as part of the page in landscape and doesn't tower over it in portrait.
-    static let windowHeightShare: CGFloat = 0.58
-    static let maximumWindowHeight: CGFloat = 600
+    static let windowHeightShare: CGFloat = 0.66
+    static let maximumWindowHeight: CGFloat = 680
 
     /// The oval assumed until the service sends its own, as fractions of the checked frame; it has
     /// the service's usual proportions, so the window barely changes when the real one arrives.
@@ -32,8 +28,20 @@ enum LivenessCaptureStyle {
         UIAccessibility.isReduceMotionEnabled ? nil : .timingCurve(0.45, 0, 0.2, 1, duration: windowAnimationDuration)
     }
 
-    /// How far outside the window the ring's outer edge reaches.
-    static var ringOutset: CGFloat {
-        ringGap + ringWidth / 2
-    }
+    /// As the face is caught the window turns to the page colour this fast, like a camera flash,
+    /// then the check fades in over `checkingFadeDuration`.
+    static let flashDuration: TimeInterval = 0.15
+    static let checkingFadeDuration: TimeInterval = 0.4
+    /// The old instruction fades out in this time, then the new one fades in in the same time.
+    static let captionFadeDuration: TimeInterval = 0.15
+    /// The focus that grows the circles goes once round its figure-of-eight in this time.
+    static let scanFocusPeriod: TimeInterval = 5.4
+    /// How far the focus reaches, as a share of the window's width: circles this far off are a third grown.
+    static let scanFocusReach: CGFloat = 0.3
+    /// About this many circles fit across the window.
+    static let scanCirclesAcross: CGFloat = 7
+    /// How far out from the window's centre, as a share of the way to its edge, the circles start
+    /// to fade.
+    static let scanFadeStart: CGFloat = 0.45
+
 }

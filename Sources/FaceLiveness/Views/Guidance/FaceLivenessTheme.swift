@@ -7,7 +7,7 @@ public struct FaceLivenessTheme: Equatable {
     /// The instruction under the camera, in the host's page title style.
     public var titleFont: UIFont
     public var titleColor: UIColor
-    /// The location's colour, which fills the ring round the camera.
+    /// The location's colour, which lights up the face while it is checked.
     public var accentColor: UIColor
     /// The page behind the camera window; white keeps lighting the visitor's face.
     public var backgroundColor: UIColor

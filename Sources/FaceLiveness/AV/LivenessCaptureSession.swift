@@ -78,6 +78,11 @@ class LivenessCaptureSession {
         }
     }
 
+    /// Holds the preview on its last frame while the camera keeps recording.
+    func freezePreview() {
+        videoPreviewLayer?.connection?.isEnabled = false
+    }
+
     func stopRunning() {
         guard let session = captureSession else { return }
         defer {
